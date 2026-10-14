@@ -1,0 +1,56 @@
+import { SiteContainer } from '@/components/layout/site-container';
+import { loadSiteInfo } from '@/features/clinic/lib/load-site-info';
+import { ContactCta } from '@/features/contact/components/contact-cta';
+import { ContactGroupSection } from '@/features/contact/components/contact-group-section';
+import { ContactHero } from '@/features/contact/components/contact-hero';
+import { ContactHours } from '@/features/contact/components/contact-hours';
+import { EmergencyCard } from '@/features/contact/components/emergency-card';
+import { contactPage } from '@/features/contact/content/contact-page';
+import { groupContacts } from '@/features/contact/lib/group-contacts';
+import { BreadcrumbJsonLd } from '@/features/seo/components/breadcrumb-json-ld';
+import { ClinicJsonLd } from '@/features/seo/components/clinic-json-ld';
+import { sitePages } from '@/features/seo/content/seo';
+import { pageMetadata } from '@/features/seo/lib/page-metadata';
+
+export const metadata = pageMetadata({ ...contactPage.meta, path: sitePages.contact.path });
+
+/**
+ * How to reach the clinic. Every number, account and map here is one of the clinic's contact
+ * entries; the footer and the home page read the same list.
+ */
+export default async function ContactPage() {
+  const info = await loadSiteInfo();
+  const groups = groupContacts(info.contacts, info.branches, contactPage.clinicWide);
+
+  return (
+    <main>
+      <ContactHero />
+
+      <SiteContainer className="space-y-10 py-10">
+        {info.emergency && <EmergencyCard contact={info.emergency} />}
+
+        <div className="grid gap-10 lg:grid-cols-[1fr_340px]">
+          <section aria-labelledby="channels-heading" className="min-w-0 space-y-6">
+            <h2 id="channels-heading" className="text-xl font-semibold">
+              {contactPage.channelsHeading}
+            </h2>
+            {groups.length === 0 ? (
+              <p className="text-[15px] text-site-muted">{contactPage.empty}</p>
+            ) : (
+              groups.map((group) => <ContactGroupSection key={group.key} group={group} />)
+            )}
+          </section>
+
+          <aside className="space-y-8">
+            <ContactHours hours={info.hours} />
+          </aside>
+        </div>
+      </SiteContainer>
+
+      <ContactCta />
+
+      <ClinicJsonLd />
+      <BreadcrumbJsonLd trail={[sitePages.contact]} />
+    </main>
+  );
+}
